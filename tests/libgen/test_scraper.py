@@ -25,6 +25,12 @@ def test_parse_results_full_row_fields():
     assert a.source_url == f"https://libgen.li/ads.php?md5={html.MD5_A}"
 
 
+def test_parse_results_reads_only_the_title_from_a_live_title_cell():
+    records = scraper._parse_results(html.LIVE_TITLE_HTML, "https://libgen.li")
+
+    assert [(r.id, r.title) for r in records] == [(html.MD5_E, "Dune Messiah")]
+
+
 def test_parse_results_md5_scoped_to_mirrors_cell():
     # Row A's Title cell carries a decoy md5-shaped cover URL that appears BEFORE the real
     # md5 in document order; the parser must resolve to the Mirrors-cell md5, not the decoy.

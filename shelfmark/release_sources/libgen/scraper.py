@@ -166,6 +166,28 @@ def _cell_text(cell: Tag) -> str:
     return re.sub(r"\s+", " ", cell.get_text(" ", strip=True)).strip()
 
 
+def _title_from_cell(cell: Tag) -> str:
+    """The book's title from a Title cell, without the series, ISBNs and badges.
+
+    The live cell packs several things together::
+
+        <b>Dune Chronicles №1</b><br>
+        <a href="edition.php?id=...">Dune</a><br>
+        <a href="edition.php?id=..."><i><font color="green">1440631298; 978...</font></i></a>
+        <nobr><span class="badge">b</span> <span class="badge">f 115665</span></nobr>
+
+    Reading all of it gave titles like "Dune Chronicles №1 Dune 1440631298; ... b f 115665".
+    The title is the edition link that is not the green ISBN one. Cells without that shape
+    (older or simpler pages) keep their whole text.
+    """
+    for link in cell.select("a[href*='edition.php']"):
+        if link.find("font") is None:
+            title = _cell_text(link)
+            if title:
+                return title
+    return _cell_text(cell)
+
+
 def _parse_results(html: str, base_url: str) -> list[BrowseRecord] | None:
     """Parse a libgen search page.
 
@@ -198,7 +220,7 @@ def _parse_results(html: str, base_url: str) -> list[BrowseRecord] | None:
             continue  # spacer/section rows carry no md5
         md5 = md5_match.group(1).lower()
 
-        title = _cell_text(cells[0])
+        title = _title_from_cell(cells[0])
         fmt = _cell_text(cells[-2]).lower() or None
         size = _cell_text(cells[-3]) or None
 

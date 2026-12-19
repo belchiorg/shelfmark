@@ -51,6 +51,28 @@ SEARCH_HTML = f"""
 </body></html>
 """
 
+MD5_E = "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5"  # live-shaped Title cell: series + ISBNs + badges
+
+# One row whose Title cell has the live libgen.li layout: the series in bold, the title link,
+# a second link holding the ISBNs in green, and the "b" / "f <id>" badges.
+LIVE_TITLE_HTML = f"""
+<html><body>
+<table id="tablelibgen">
+  <tr><th>Title</th><th>Author(s)</th><th>Publisher</th><th>Year</th><th>Language</th>
+      <th>Pages</th><th>Size</th><th>Ext.</th><th>Mirrors</th></tr>
+  <tr>
+    <td><b>Dune Chronicles №2</b><br><a href="edition.php?id=7" title="ID: 1">Dune Messiah <i></i></a>
+      <br><a href="edition.php?id=7"><i><font color="green"> 1101157879; 9781101157879</font></i></a>
+      <nobr><span class="badge badge-primary"><a title="Book">b</a></span>
+      <span class="badge badge-secondary">f 115659</span></nobr></td>
+    <td>Frank Herbert</td><td>Ace</td><td>2008</td><td>English</td>
+    <td>336</td><td>1&nbsp;MB</td><td>epub</td>
+    <td><a href="/get.php?md5={MD5_E}">Libgen</a></td>
+  </tr>
+</table>
+</body></html>
+"""
+
 # A challenge/error page: no results table -> _parse_results returns None (try next mirror).
 NO_TABLE_HTML = """
 <html><body><div id="challenge">Checking your browser...</div></body></html>
