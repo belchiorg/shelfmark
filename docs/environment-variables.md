@@ -3503,8 +3503,8 @@ Keep Chrome's sandbox on in the built-in bypasser. The container must be created
 | `AA_MIRROR_URLS` | List the Anna's Archive mirror URLs you want Shelfmark to use. Type a URL and press Enter to add it. Order matters when Auto is selected. | string (comma-separated) | _empty list_ |
 | `LIBGEN_MIRROR_URLS` | Mirrors are tried in the order you add them until one works. | string (comma-separated) | _empty list_ |
 | `ZLIB_MIRROR_URLS` | Only the first mirror in the list is used. | string (comma-separated) | _empty list_ |
-| `WELIB_MIRROR_URLS` | Only the first mirror in the list is used. | string (comma-separated) | _empty list_ |
-| `OCEANOFPDF_MIRROR_URLS` | Searches and downloads directly, without Anna's Archive. Only the first mirror in the list is used. The site is behind Cloudflare, so the bypass must be enabled. | string (comma-separated) | _empty list_ |
+| `WELIB_MIRROR_URLS` | Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled. | string (comma-separated) | _empty list_ |
+| `OCEANOFPDF_MIRROR_URLS` | Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled. | string (comma-separated) | _empty list_ |
 
 <details>
 <summary>Detailed descriptions</summary>
@@ -3550,7 +3550,7 @@ Only the first mirror in the list is used.
 
 **Welib**
 
-Only the first mirror in the list is used.
+Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled.
 
 - **Type:** string (comma-separated)
 - **Default:** _empty list_
@@ -3559,7 +3559,7 @@ Only the first mirror in the list is used.
 
 **OceanofPDF**
 
-Searches and downloads directly, without Anna's Archive. Only the first mirror in the list is used. The site is behind Cloudflare, so the bypass must be enabled.
+Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled.
 
 - **Type:** string (comma-separated)
 - **Default:** _empty list_

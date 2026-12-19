@@ -29,13 +29,13 @@ from shelfmark.download import http as downloader
 from shelfmark.download import network
 from shelfmark.release_sources.direct_download.common import (
     MIN_VALID_FILE_SIZE,
-    DirectDownloadUnavailableError,
     ParsedSearchResult,
     get_attr,
     html_response_text,
     normalize_size,
     parse_search_page,
 )
+from shelfmark.release_sources.direct_download.search_mirrors import MirrorPool
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,10 +74,10 @@ _HTTP_FORBIDDEN = 403
 _HTTP_SERVICE_UNAVAILABLE = 503
 
 
-def _base_url() -> str | None:
+def _mirror_pool() -> MirrorPool:
     from shelfmark.core import mirrors
 
-    return mirrors.get_oceanofpdf_base_url()
+    return MirrorPool(PROVIDER_ID, "OceanofPDF", mirrors.get_oceanofpdf_mirrors())
 
 
 def _is_switched_on() -> bool:
@@ -98,28 +98,30 @@ def _is_switched_on() -> bool:
 
 
 def _is_site_url(url: str) -> bool:
-    """Whether ``url`` is a page of the configured OceanofPDF mirror itself.
+    """Whether ``url`` is a page of one of the configured OceanofPDF mirrors.
 
     The book page, the download form's action and any redirect between them must stay on
-    the mirror, same scheme and port, so a record or a page cannot point the fetch at
-    another host. The signed file link is the one URL that legitimately sits elsewhere.
+    a configured mirror, same scheme and port, so a record or a page cannot point the
+    fetch at another host. The signed file link is the one URL that legitimately sits
+    elsewhere.
     """
-    base_url = _base_url()
-    if not base_url:
-        return False
-    try:
-        parsed, base = urlparse(url), urlparse(base_url)
+    return _mirror_pool().owns(url)
+
+
+def _search_path(query: str) -> str:
+    return f"/?s={quote_plus(query)}"
+
+
+def _search_page_problem(html: str) -> str | None:
+    """Why a search answer is not an OceanofPDF page, or None when it is one."""
+    # Checked against the theme's own markup, not just the marker: a protected site's
+    # real pages can carry the protection's markers too (see #1289/#1292 for AA).
+    if challenge_marker(html) and _SITE_PAGE_MARKER not in html:
         return (
-            parsed.scheme == base.scheme
-            and (parsed.hostname or "").lower().rstrip(".") == (base.hostname or "").lower()
-            and parsed.port == base.port
+            "OceanofPDF answered with a Cloudflare challenge that was not cleared. "
+            "Check that the bypass is enabled and working."
         )
-    except ValueError:
-        return False
-
-
-def _search_url(base_url: str, query: str) -> str:
-    return f"{base_url}/?s={quote_plus(query)}"
+    return None
 
 
 def _image_src(article: Tag) -> str | None:
@@ -329,38 +331,20 @@ class OceanofPDFProvider:
     def is_enabled(self) -> bool:
         # Every page is behind Cloudflare, so without the bypass a search can only fail.
         return (
-            _base_url() is not None
-            and bool(config.get("USE_CF_BYPASS", True))
-            and _is_switched_on()
+            bool(_mirror_pool()) and bool(config.get("USE_CF_BYPASS", True)) and _is_switched_on()
         )
 
     def handles(self, url: str) -> bool:
-        base_url = _base_url()
-        if not base_url:
-            return False
         hostname = (urlparse(url).hostname or "").lower().rstrip(".")
-        return bool(hostname) and hostname == (urlparse(base_url).hostname or "").lower()
+        return bool(hostname) and any(
+            hostname == (urlparse(base_url).hostname or "").lower()
+            for base_url in _mirror_pool().base_urls
+        )
 
     # --- Search ---
 
-    def _fetch_search_page(self, base_url: str, query: str) -> str:
-        url = _search_url(base_url, query)
-        selector = network.AAMirrorSelector()
-        response = downloader.html_get_page(url, selector=selector, allow_bypasser_fallback=True)
-        html = html_response_text(response)
-        if not html:
-            detail = getattr(selector, "last_failure", None) or "The site could not be reached."
-            msg = f"Unable to reach OceanofPDF. {detail}"
-            raise DirectDownloadUnavailableError(msg)
-        # Checked against the theme's own markup, not just the marker: a protected site's
-        # real pages can carry the protection's markers too (see #1289/#1292 for AA).
-        if challenge_marker(html) and _SITE_PAGE_MARKER not in html:
-            msg = (
-                "OceanofPDF answered with a Cloudflare challenge that was not cleared. "
-                "Check that the bypass is enabled and working."
-            )
-            raise DirectDownloadUnavailableError(msg)
-        return html
+    def _fetch_search_page(self, pool: MirrorPool, query: str) -> str:
+        return pool.fetch(_search_path(query), check=_search_page_problem).html
 
     def _queries(self, plan: ReleaseSearchPlan) -> list[str]:
         """Title + author first, then the bare title as a looser fallback.
@@ -387,8 +371,8 @@ class OceanofPDFProvider:
     ) -> list[BrowseRecord]:
         """Search OceanofPDF, stopping at the first query that finds anything."""
         del book, expand_search, content_type
-        base_url = _base_url()
-        if not base_url:
+        pool = _mirror_pool()
+        if not pool:
             return []
 
         if plan.source_filters is not None:
@@ -403,7 +387,7 @@ class OceanofPDFProvider:
                 logger.info("Release search budget spent; skipping remaining OceanofPDF queries")
                 break
             logger.debug("Searching OceanofPDF: %s", query)
-            records = parse_search_results(self._fetch_search_page(base_url, query), filters)
+            records = parse_search_results(self._fetch_search_page(pool, query), filters)
             if records:
                 logger.info("Found %s OceanofPDF releases for %r", len(records), query)
                 return records

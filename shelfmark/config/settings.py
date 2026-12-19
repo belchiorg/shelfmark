@@ -1719,7 +1719,7 @@ def _get_slow_source_options() -> list[dict[str, str | bool | None]]:
         {
             "id": "welib",
             "label": "Welib",
-            "description": "Alternative mirror",
+            "description": "Also searches on its own when switched on",
             "isLocked": _get_reason("welib") is not None,
             "disabledReason": _get_reason("welib"),
         },
@@ -2074,7 +2074,11 @@ def mirror_settings() -> list[SettingsField]:
         TagListField(
             key="WELIB_MIRROR_URLS",
             label="Welib",
-            description="Only the first mirror in the list is used.",
+            description=(
+                "Searches and downloads directly, without Anna's Archive. Mirrors are tried "
+                "in the order you add them until one works. The site is behind Cloudflare, "
+                "so the bypass must be enabled."
+            ),
             placeholder="https://your-welib-mirror.example",
         ),
         # === OCEANOFPDF ===
@@ -2082,9 +2086,9 @@ def mirror_settings() -> list[SettingsField]:
             key="OCEANOFPDF_MIRROR_URLS",
             label="OceanofPDF",
             description=(
-                "Searches and downloads directly, without Anna's Archive. Only the first "
-                "mirror in the list is used. The site is behind Cloudflare, so the bypass "
-                "must be enabled."
+                "Searches and downloads directly, without Anna's Archive. Mirrors are tried "
+                "in the order you add them until one works. The site is behind Cloudflare, "
+                "so the bypass must be enabled."
             ),
             placeholder="https://oceanofpdf.com",
         ),

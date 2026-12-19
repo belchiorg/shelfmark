@@ -329,6 +329,48 @@ def test_search_without_a_mirror_returns_nothing(monkeypatch):
     assert op.OceanofPDFProvider().search(SimpleNamespace(), _plan()) == []
 
 
+BACKUP = "https://backup.example"
+
+
+@pytest.fixture
+def with_backup_mirror(configured, monkeypatch):
+    from shelfmark.release_sources.direct_download import search_mirrors
+
+    search_mirrors.reset_last_good()
+    monkeypatch.setattr(mirrors, "_get_config", lambda: {"OCEANOFPDF_MIRROR_URLS": [BASE, BACKUP]})
+    yield configured
+    search_mirrors.reset_last_good()
+
+
+def test_search_falls_back_to_the_next_mirror(with_backup_mirror, monkeypatch):
+    requested = _serve_pages(monkeypatch, {f"{BACKUP}/?s=Dune+Frank+Herbert": SEARCH_PAGE})
+
+    records = op.OceanofPDFProvider().search(SimpleNamespace(), _plan())
+
+    assert requested == [f"{BASE}/?s=Dune+Frank+Herbert", f"{BACKUP}/?s=Dune+Frank+Herbert"]
+    assert records
+
+
+def test_a_challenged_mirror_falls_back_to_the_next(with_backup_mirror, monkeypatch):
+    _serve_pages(
+        monkeypatch,
+        {
+            f"{BASE}/?s=Dune+Frank+Herbert": CHALLENGE_PAGE,
+            f"{BACKUP}/?s=Dune+Frank+Herbert": SEARCH_PAGE,
+        },
+    )
+
+    assert op.OceanofPDFProvider().search(SimpleNamespace(), _plan())
+
+
+def test_records_from_any_configured_mirror_are_handled(with_backup_mirror):
+    provider = op.OceanofPDFProvider()
+
+    assert provider.handles(f"{BACKUP}/authors/frank-herbert/dune/")
+    assert op._is_site_url(f"{BACKUP}/authors/frank-herbert/dune/")
+    assert not op._is_site_url("https://elsewhere.example/authors/frank-herbert/dune/")
+
+
 # --- Provider download ---
 
 

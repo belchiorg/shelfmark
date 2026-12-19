@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from shelfmark.core.config import config
 from shelfmark.release_sources.direct_download.annas_archive import AnnasArchiveProvider
 from shelfmark.release_sources.direct_download.oceanofpdf import OceanofPDFProvider
+from shelfmark.release_sources.direct_download.welib import WelibProvider
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -14,7 +15,9 @@ if TYPE_CHECKING:
     from shelfmark.release_sources.direct_download.common import DirectDownloadProvider
 
 
-PROVIDER_TYPES = (AnnasArchiveProvider, OceanofPDFProvider)
+# Every site that searches by itself. Adding one is a module with a DirectDownloadProvider
+# and an entry here; MirrorPool (search_mirrors.py) gives it failover across its mirrors.
+PROVIDER_TYPES = (AnnasArchiveProvider, WelibProvider, OceanofPDFProvider)
 _AA_MD5_PATTERN = re.compile(r"^[0-9a-f]{32}$", re.IGNORECASE)
 
 
@@ -38,12 +41,21 @@ def get_unavailable_reason(
     if not config.get("DIRECT_DOWNLOAD_ENABLED", False):
         return "Direct Download is disabled. Enable the source in Settings."
     if not enabled_providers(providers):
+        candidates = providers if providers is not None else create_providers()
+        names = [provider.display_name for provider in candidates]
         return (
-            "Direct Download is not configured. Add at least one Anna's Archive or OceanofPDF mirror URL in "
-            "Settings. Z-Library, LibGen and Welib mirrors only download results found through "
-            "Anna's Archive."
+            f"Direct Download is not configured. Add at least one {_or_list(names)} mirror "
+            "URL in Settings. Z-Library and LibGen mirrors only download results found "
+            "through Anna's Archive."
         )
     return None
+
+
+def _or_list(names: Sequence[str]) -> str:
+    """Join names as "A", "A or B", "A, B or C"."""
+    if len(names) <= 1:
+        return "".join(names) or "search source"
+    return f"{', '.join(names[:-1])} or {names[-1]}"
 
 
 def provider_by_id(

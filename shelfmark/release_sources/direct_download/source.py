@@ -25,6 +25,7 @@ from shelfmark.release_sources import (
 )
 from shelfmark.release_sources.direct_download import registry
 from shelfmark.release_sources.direct_download.common import (
+    DirectDownloadProvider,
     DirectDownloadUnavailableError,
     RecordLookupProvider,
 )
@@ -104,17 +105,27 @@ class DirectDownloadSource(ReleaseSource):
     def __init__(self) -> None:
         """Initialize per-instance search state for direct downloads."""
         self._providers = registry.create_providers()
+        self._answered: list[DirectDownloadProvider] = []
+
+    def _reporting_provider(self, attribute: str) -> DirectDownloadProvider | None:
+        """The first provider of the last search that reports ``attribute``.
+
+        Providers that found something come first, in search order, so the figures shown
+        describe results the user can see. Before any search, any provider that has it.
+        """
+        candidates = [*self._answered, *self._providers]
+        return next((p for p in candidates if hasattr(p, attribute)), None)
 
     @property
     def last_search_type(self) -> str:
         """Returns the search type used in the last search() call."""
-        provider = registry.provider_by_id("annas_archive", self._providers)
+        provider = self._reporting_provider("last_search_type")
         return str(getattr(provider, "last_search_type", "title_author"))
 
     @property
     def total_results(self) -> int | None:
         """Returns the total result count from the last search."""
-        provider = registry.provider_by_id("annas_archive", self._providers)
+        provider = self._reporting_provider("total_results")
         return getattr(provider, "total_results", None)
 
     def get_column_config(self) -> ReleaseColumnConfig:
@@ -204,6 +215,7 @@ class DirectDownloadSource(ReleaseSource):
 
         releases: list[Release] = []
         failures: list[Exception] = []
+        self._answered = []
         providers = registry.enabled_providers(self._providers)
         for index, provider in enumerate(providers):
             try:
@@ -228,6 +240,8 @@ class DirectDownloadSource(ReleaseSource):
                 logger.warning("%s search failed: %s", provider.display_name, exc)
                 failures.append(exc)
                 continue
+            if records:
+                self._answered.append(provider)
             releases.extend(_browse_record_to_release(record) for record in records)
 
         # A provider failure is only quiet when another provider answered. Otherwise the
