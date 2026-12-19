@@ -29,6 +29,7 @@ from shelfmark.release_sources.direct_download.common import (
     DirectDownloadUnavailableError,
     RecordLookupProvider,
 )
+from shelfmark.release_sources.direct_download.search_links import search_links
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -106,6 +107,8 @@ class DirectDownloadSource(ReleaseSource):
         """Initialize per-instance search state for direct downloads."""
         self._providers = registry.create_providers()
         self._answered: list[DirectDownloadProvider] = []
+        # Searches on sites Shelfmark cannot search itself, for the user to open.
+        self.search_links: list[dict[str, str]] = []
 
     def _reporting_provider(self, attribute: str) -> DirectDownloadProvider | None:
         """The first provider of the last search that reports ``attribute``.
@@ -216,6 +219,7 @@ class DirectDownloadSource(ReleaseSource):
         releases: list[Release] = []
         failures: list[Exception] = []
         self._answered = []
+        self.search_links = search_links(book, plan)
         providers = registry.enabled_providers(self._providers)
         for index, provider in enumerate(providers):
             try:

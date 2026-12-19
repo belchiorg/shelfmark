@@ -17,7 +17,8 @@ from shelfmark.release_sources import DownloadHandler, register_handler
 from shelfmark.release_sources.libgen import scraper
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
     from threading import Event
 
     from shelfmark.core.models import DownloadTask
@@ -27,6 +28,59 @@ logger = setup_logger(__name__)
 # Files under this size are almost certainly an error/challenge page, not a book. Same
 # threshold direct_download uses; duplicated to keep the package self-contained.
 _MIN_VALID_FILE_SIZE = 10 * 1024
+
+
+def download_md5(
+    md5: str,
+    book_path: Path,
+    mirror_urls: Sequence[str],
+    *,
+    size: str,
+    progress_callback: Callable[[float], None] | None,
+    cancel_flag: Event | None,
+    status_callback: Callable[[str, str | None], None] | None,
+) -> str | None:
+    """Download one Libgen file by md5, trying each mirror's ads.php page in turn.
+
+    Shared by this handler and Direct Download's LibGen provider. Returns the written
+    path, or None when cancelled or when every mirror failed; the caller reports which.
+    """
+    for base in mirror_urls:
+        if cancel_flag is not None and cancel_flag.is_set():
+            return None
+
+        ads_url = f"{base.rstrip('/')}/ads.php?md5={md5}"
+        if status_callback is not None:
+            status_callback("resolving", "Resolving Libgen")
+        ads_html = scraper.fetch_page(ads_url, (5, 10))
+        if not ads_html:
+            continue
+        get_url = scraper.resolve_download_url(ads_html, base)
+        if not get_url:
+            continue
+
+        # _selector=None: download_url builds its own AAMirrorSelector (a no-op for
+        # non-AA URLs), so we avoid initialising dead AA-mirror state here.
+        data = downloader.download_url(
+            get_url,
+            size,
+            progress_callback,
+            cancel_flag,
+            None,
+            status_callback,
+            referer=ads_url,
+        )
+        if not data:
+            continue
+        if data.tell() < _MIN_VALID_FILE_SIZE:
+            logger.warning("Libgen file too small from %s, treating as failure", base)
+            continue
+
+        data.seek(0)
+        with book_path.open("wb") as file:
+            file.write(data.getbuffer())
+        return str(book_path)
+    return None
 
 
 @register_handler("libgen")
@@ -62,41 +116,20 @@ class LibgenHandler(DownloadHandler):
                 book_name = build_filename(task.title, task.author, task.year, task.format)
             book_path = resolve_staged_path(TMP_DIR, book_name)
 
-            for base in mirrors.get_libgen_mirrors():
-                if cancel_flag.is_set():
-                    status_callback("cancelled", "Cancelled")
-                    return None
-
-                ads_url = f"{base.rstrip('/')}/ads.php?md5={md5}"
-                status_callback("resolving", "Resolving Libgen")
-                ads_html = scraper.fetch_page(ads_url, (5, 10))
-                if not ads_html:
-                    continue
-                get_url = scraper.resolve_download_url(ads_html, base)
-                if not get_url:
-                    continue
-
-                # _selector=None: download_url builds its own AAMirrorSelector (a no-op for
-                # non-AA URLs), so we avoid initialising dead AA-mirror state here.
-                data = downloader.download_url(
-                    get_url,
-                    task.size or "",
-                    progress_callback,
-                    cancel_flag,
-                    None,
-                    status_callback,
-                    referer=ads_url,
-                )
-                if not data:
-                    continue
-                if data.tell() < _MIN_VALID_FILE_SIZE:
-                    logger.warning("Libgen file too small from %s, treating as failure", base)
-                    continue
-
-                data.seek(0)
-                with book_path.open("wb") as file:
-                    file.write(data.getbuffer())
-                return str(book_path)
+            path = download_md5(
+                md5,
+                book_path,
+                mirrors.get_libgen_mirrors(),
+                size=task.size or "",
+                progress_callback=progress_callback,
+                cancel_flag=cancel_flag,
+                status_callback=status_callback,
+            )
+            if path is not None:
+                return path
+            if cancel_flag.is_set():
+                status_callback("cancelled", "Cancelled")
+                return None
         except Exception as exc:
             if cancel_flag.is_set():
                 status_callback("cancelled", "Cancelled")
@@ -105,7 +138,7 @@ class LibgenHandler(DownloadHandler):
                 status_callback("error", str(exc))
             return None
         else:
-            # Loop exhausted without returning: every mirror failed to resolve/download.
+            # Every mirror failed to resolve or download.
             status_callback("error", "All Libgen mirrors failed")
             return None
 

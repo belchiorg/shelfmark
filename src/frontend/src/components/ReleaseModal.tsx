@@ -23,6 +23,7 @@ import type {
   PackBook,
   InspectReleaseResponse,
   PackPlan,
+  SearchLink,
 } from '../types';
 import { isMetadataBook } from '../types';
 import { bookSupportsTargets } from '../utils/bookTargetLoader';
@@ -695,6 +696,30 @@ function ReleaseSkeleton() {
             </div>
           </div>
         </div>
+      ))}
+    </div>
+  );
+}
+
+// Searches the user opens themselves, on sites Shelfmark cannot search (Welib's captcha).
+function SearchLinks({ links }: { links?: SearchLink[] }) {
+  const safe = (links ?? []).filter((link) => /^https?:\/\//i.test(link.url));
+  if (safe.length === 0) return null;
+  return (
+    <div className="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      Not here?{' '}
+      {safe.map((link, index) => (
+        <span key={link.url}>
+          {index > 0 && ' · '}
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-zinc-700 dark:hover:text-zinc-200"
+          >
+            Search on {link.name}
+          </a>
+        </span>
       ))}
     </div>
   );
@@ -2403,10 +2428,16 @@ const ReleaseModalSession = ({
                 if (currentTabError) {
                   return <ErrorState message={currentTabError} />;
                 }
+                const searchLinks = (
+                  <SearchLinks
+                    links={releasesBySource[activeTab]?.search_info?.[activeTab]?.search_links}
+                  />
+                );
                 if (filteredReleases.length === 0 && !currentTabLoading) {
                   return (
                     <>
                       <EmptyState message={emptyStateMessage} />
+                      {searchLinks}
                       {/* Action button - plugin-defined or default expand search */}
                       {(columnConfig.action_button ||
                         (!expandedBySource[activeTab] &&
@@ -2487,6 +2518,7 @@ const ReleaseModalSession = ({
                       )}
                     {/* Expanding search - show skeleton below existing results */}
                     {currentTabLoading && filteredReleases.length > 0 && <ReleaseSkeleton />}
+                    {!currentTabLoading && searchLinks}
                   </>
                 );
               })()}

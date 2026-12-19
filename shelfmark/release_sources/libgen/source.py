@@ -32,10 +32,10 @@ if TYPE_CHECKING:
 
 logger = setup_logger(__name__)
 
-_DEFAULT_MAX_RESULTS = 25
+DEFAULT_MAX_RESULTS = 25
 
 
-def _coerce_positive_int(value: object, default: int) -> int:
+def coerce_positive_int(value: object, default: int) -> int:
     """Return a positive integer config value or the provided default."""
     if isinstance(value, bool):
         return default
@@ -44,7 +44,7 @@ def _coerce_positive_int(value: object, default: int) -> int:
     return default
 
 
-def _build_query_candidates(plan: ReleaseSearchPlan, book: BookMetadata) -> list[str]:
+def build_query_candidates(plan: ReleaseSearchPlan, book: BookMetadata) -> list[str]:
     """Build ordered, de-duplicated search queries from the plan (mirrors AudiobookBay)."""
     candidates: list[str] = []
     if plan.manual_query:
@@ -104,11 +104,11 @@ class LibgenSource(ReleaseSource):
         if not self.is_available():
             return []
 
-        queries = _build_query_candidates(plan, book)
+        queries = build_query_candidates(plan, book)
         if not queries:
             return []
-        max_results = _coerce_positive_int(
-            config.get("LIBGEN_SEARCH_MAX_RESULTS", _DEFAULT_MAX_RESULTS), _DEFAULT_MAX_RESULTS
+        max_results = coerce_positive_int(
+            config.get("LIBGEN_SEARCH_MAX_RESULTS", DEFAULT_MAX_RESULTS), DEFAULT_MAX_RESULTS
         )
         mirror_list = mirrors.get_libgen_mirrors()
 

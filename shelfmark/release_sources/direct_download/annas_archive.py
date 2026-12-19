@@ -1423,10 +1423,6 @@ def _try_download_url(
         return download_url
 
 
-# Welib's provider downloads through the same resolver: its slow download is AA's page.
-try_download_url = _try_download_url
-
-
 def _extract_libgen_download_url(link: str, cancel_flag: Event | None = None) -> str:
     """Extract download URL from Libgen ads.php page using direct HTTP."""
     if cancel_flag and cancel_flag.is_set():

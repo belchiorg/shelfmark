@@ -863,7 +863,7 @@ def register_release_routes(
 
             search_info = {}
             for source_name, source_instance in source_instances.items():
-                info: dict[str, str | int | None] = {}
+                info: dict[str, str | int | list[dict[str, str]] | None] = {}
                 if (
                     hasattr(source_instance, "last_search_type")
                     and source_instance.last_search_type
@@ -871,6 +871,9 @@ def register_release_routes(
                     info["search_type"] = source_instance.last_search_type
                 if hasattr(source_instance, "total_results"):
                     info["total_results"] = source_instance.total_results
+                links = getattr(source_instance, "search_links", None)
+                if links:
+                    info["search_links"] = links
                 if info:
                     search_info[source_name] = info
 

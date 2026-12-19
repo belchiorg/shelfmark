@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 from shelfmark.core.config import config
 from shelfmark.release_sources.direct_download.annas_archive import AnnasArchiveProvider
+from shelfmark.release_sources.direct_download.libgen import LibgenProvider
 from shelfmark.release_sources.direct_download.oceanofpdf import OceanofPDFProvider
-from shelfmark.release_sources.direct_download.welib import WelibProvider
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 # Every site that searches by itself. Adding one is a module with a DirectDownloadProvider
 # and an entry here; MirrorPool (search_mirrors.py) gives it failover across its mirrors.
-PROVIDER_TYPES = (AnnasArchiveProvider, WelibProvider, OceanofPDFProvider)
+PROVIDER_TYPES = (AnnasArchiveProvider, LibgenProvider, OceanofPDFProvider)
 _AA_MD5_PATTERN = re.compile(r"^[0-9a-f]{32}$", re.IGNORECASE)
 
 
@@ -45,8 +45,8 @@ def get_unavailable_reason(
         names = [provider.display_name for provider in candidates]
         return (
             f"Direct Download is not configured. Add at least one {_or_list(names)} mirror "
-            "URL in Settings. Z-Library and LibGen mirrors only download results found "
-            "through Anna's Archive."
+            "URL in Settings; LibGen also needs Libgen Search switched on. Z-Library and "
+            "Welib mirrors only download results found through Anna's Archive."
         )
     return None
 

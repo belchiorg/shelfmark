@@ -486,10 +486,18 @@ export interface Release {
   extra?: Record<string, unknown>; // Source-specific metadata
 }
 
+// A search on a site Shelfmark cannot search itself
+export interface SearchLink {
+  name: string;
+  url: string;
+}
+
 // Search info returned by release sources
 interface SourceSearchInfo {
   search_type: 'isbn' | 'title_author' | 'categories' | 'expanded' | 'manual' | 'query';
   total_results?: number | string | null;
+  // Searches on sites Shelfmark cannot search itself, for the user to open in a new tab.
+  search_links?: SearchLink[];
 }
 
 // Response from /api/releases endpoint

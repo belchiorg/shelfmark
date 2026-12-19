@@ -2174,7 +2174,7 @@ Delay between requests in seconds to avoid rate limiting (0-10).
 
 | Variable | Description | Type | Default |
 |----------|-------------|------|---------|
-| `LIBGEN_SEARCH_ENABLED` | Search the Libgen catalogue directly, including CBZ/CBR comics and manga that Anna's Archive does not index. Uses the Libgen mirrors configured under Mirrors for both search and download. | boolean | `false` |
+| `LIBGEN_SEARCH_ENABLED` | Search the Libgen catalogue directly, as its own source and inside Direct Download, including CBZ/CBR comics and manga that Anna's Archive does not index. Uses the Libgen mirrors configured under Mirrors for both search and download. | boolean | `false` |
 | `LIBGEN_SEARCH_MAX_RESULTS` | Maximum number of results to request per search (1-100). | number | `25` |
 
 <details>
@@ -2184,7 +2184,7 @@ Delay between requests in seconds to avoid rate limiting (0-10).
 
 **Enable Libgen Search**
 
-Search the Libgen catalogue directly, including CBZ/CBR comics and manga that Anna's Archive does not index. Uses the Libgen mirrors configured under Mirrors for both search and download.
+Search the Libgen catalogue directly, as its own source and inside Direct Download, including CBZ/CBR comics and manga that Anna's Archive does not index. Uses the Libgen mirrors configured under Mirrors for both search and download.
 
 - **Type:** boolean
 - **Default:** `false`
@@ -3503,7 +3503,7 @@ Keep Chrome's sandbox on in the built-in bypasser. The container must be created
 | `AA_MIRROR_URLS` | List the Anna's Archive mirror URLs you want Shelfmark to use. Type a URL and press Enter to add it. Order matters when Auto is selected. | string (comma-separated) | _empty list_ |
 | `LIBGEN_MIRROR_URLS` | Mirrors are tried in the order you add them until one works. | string (comma-separated) | _empty list_ |
 | `ZLIB_MIRROR_URLS` | Only the first mirror in the list is used. | string (comma-separated) | _empty list_ |
-| `WELIB_MIRROR_URLS` | Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled. | string (comma-separated) | _empty list_ |
+| `WELIB_MIRROR_URLS` | Only the first mirror in the list is used. Welib asks new visitors to verify they are human, so Direct Download links to a Welib search instead of searching it. | string (comma-separated) | _empty list_ |
 | `OCEANOFPDF_MIRROR_URLS` | Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled. | string (comma-separated) | _empty list_ |
 
 <details>
@@ -3550,7 +3550,7 @@ Only the first mirror in the list is used.
 
 **Welib**
 
-Searches and downloads directly, without Anna's Archive. Mirrors are tried in the order you add them until one works. The site is behind Cloudflare, so the bypass must be enabled.
+Only the first mirror in the list is used. Welib asks new visitors to verify they are human, so Direct Download links to a Welib search instead of searching it.
 
 - **Type:** string (comma-separated)
 - **Default:** _empty list_

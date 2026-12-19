@@ -57,7 +57,7 @@ def test_direct_download_explains_aa_requirement_when_only_zlib_is_configured(mo
 
     with pytest.raises(
         SearchUnavailableError,
-        match="Anna's Archive, Welib or OceanofPDF mirror URL.*only download results found through",
+        match="Anna's Archive, LibGen or OceanofPDF mirror URL.*only download results found through",
     ):
         source.search(SimpleNamespace(), SimpleNamespace())
 

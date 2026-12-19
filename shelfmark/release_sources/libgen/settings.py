@@ -16,9 +16,10 @@ def libgen_config_settings() -> list[SettingsField]:
             key="LIBGEN_SEARCH_ENABLED",
             label="Enable Libgen Search",
             description=(
-                "Search the Libgen catalogue directly, including CBZ/CBR comics and manga "
-                "that Anna's Archive does not index. Uses the Libgen mirrors configured "
-                "under Mirrors for both search and download."
+                "Search the Libgen catalogue directly, as its own source and inside Direct "
+                "Download, including CBZ/CBR comics and manga that Anna's Archive does not "
+                "index. Uses the Libgen mirrors configured under Mirrors for both search "
+                "and download."
             ),
             default=False,
         ),

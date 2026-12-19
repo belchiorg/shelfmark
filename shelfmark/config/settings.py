@@ -1719,7 +1719,7 @@ def _get_slow_source_options() -> list[dict[str, str | bool | None]]:
         {
             "id": "welib",
             "label": "Welib",
-            "description": "Also searches on its own when switched on",
+            "description": "Alternative mirror",
             "isLocked": _get_reason("welib") is not None,
             "disabledReason": _get_reason("welib"),
         },
@@ -2075,9 +2075,9 @@ def mirror_settings() -> list[SettingsField]:
             key="WELIB_MIRROR_URLS",
             label="Welib",
             description=(
-                "Searches and downloads directly, without Anna's Archive. Mirrors are tried "
-                "in the order you add them until one works. The site is behind Cloudflare, "
-                "so the bypass must be enabled."
+                "Only the first mirror in the list is used. Welib asks new visitors to "
+                "verify they are human, so Direct Download links to a Welib search instead "
+                "of searching it."
             ),
             placeholder="https://your-welib-mirror.example",
         ),
